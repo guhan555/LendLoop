@@ -1,0 +1,8 @@
+{
+  "session": {
+    "claims": {
+      "aud": "convex",
+      "name": "{{user.full_name}}"
+    }
+  }
+}

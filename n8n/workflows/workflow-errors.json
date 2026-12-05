@@ -1,0 +1,136 @@
+{
+  "id": "lendloop-errors",
+  "name": "LendLoop · Workflow errors",
+  "nodes": [
+    {
+      "id": "workflow-failed",
+      "name": "Workflow failed",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "prepare-error",
+      "name": "Prepare error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const body = JSON.stringify({executionId:String($input.first().json.execution?.id??$input.first().json.trigger?.error?.timestamp??Date.now()),workflow:String($input.first().json.workflow?.name??\"LendLoop workflow\"),message:\"Workflow failed. Inspect the local n8n execution for details.\"}); const timestamp=String(Date.now()); const path=\"/automation/errors\"; return [{json:{body,timestamp,path,signingInput:[\"POST\",path,timestamp,body].join(\"\\n\")}}];"
+      }
+    },
+    {
+      "id": "sign-error",
+      "name": "Sign error",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signingInput }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex",
+        "binaryData": false
+      },
+      "credentials": {
+        "crypto": {
+          "id": "lendloop-outbound",
+          "name": "LendLoop outbound HMAC"
+        }
+      }
+    },
+    {
+      "id": "record-failure",
+      "name": "Record failure",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://host.docker.internal:3211' + $json.path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Workflow failed": {
+      "main": [
+        [
+          {
+            "node": "Prepare error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare error": {
+      "main": [
+        [
+          {
+            "node": "Sign error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign error": {
+      "main": [
+        [
+          {
+            "node": "Record failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "versionId": "lendloop-errors-v1"
+}

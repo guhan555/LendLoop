@@ -1,0 +1,40 @@
+{
+  "name": "lendloop",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0 <23"
+  },
+  "scripts": {
+    "dev": "next dev --hostname localhost",
+    "dev:convex": "node scripts/dev-convex.mjs",
+    "build": "next build",
+    "start": "next start --hostname localhost",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "setup": "node scripts/setup.mjs",
+    "seed": "node scripts/seed.mjs",
+    "n8n:import": "node scripts/n8n-import.mjs"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.12.0",
+    "convex": "1.51.1",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "overrides": {
+    "convex": {
+      "ws": "8.23.0"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.0",
+    "prettier": "3.10.2",
+    "typescript": "^5.9.3"
+  }
+}

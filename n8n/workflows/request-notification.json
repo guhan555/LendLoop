@@ -1,0 +1,226 @@
+{
+  "id": "lendloop-requests",
+  "name": "LendLoop · Request notifications",
+  "nodes": [
+    {
+      "id": "request-webhook",
+      "name": "Request webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-requests",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "lendloop-requests"
+    },
+    {
+      "id": "validate-envelope",
+      "name": "Validate envelope",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const b=$input.first().json.body;if(!b||typeof b.payload!==\"string\"||b.payload.length>8192||!/^\\d+$/.test(b.timestamp)||Math.abs(Date.now()-Number(b.timestamp))>300000||!/^[a-f0-9]{64}$/.test(b.signature))throw Error(\"Invalid or expired signed envelope\");return [{json:{payload:b.payload,timestamp:b.timestamp,receivedSignature:b.signature,signingInput:b.timestamp+\"\\n\"+b.payload}}];"
+      }
+    },
+    {
+      "id": "compute-expected-hmac",
+      "name": "Compute expected HMAC",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signingInput }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex",
+        "binaryData": false
+      },
+      "credentials": {
+        "crypto": {
+          "id": "lendloop-inbound",
+          "name": "LendLoop inbound HMAC"
+        }
+      }
+    },
+    {
+      "id": "verify-signature",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const j=$input.first().json;let diff=j.signature.length^j.receivedSignature.length;for(let i=0;i<j.signature.length;i++)diff|=j.signature.charCodeAt(i)^j.receivedSignature.charCodeAt(i);if(diff!==0)throw Error(\"Invalid signature\");const payload=JSON.parse(j.payload);if(payload.version!==1||typeof payload.eventId!==\"string\")throw Error(\"Invalid event\");return [{json:payload}];"
+      }
+    },
+    {
+      "id": "prepare-mock-delivery",
+      "name": "Prepare mock delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const body = JSON.stringify({eventId:$input.first().json.eventId}); const timestamp=String(Date.now()); const path=\"/automation/events/delivered\"; return [{json:{body,timestamp,path,signingInput:[\"POST\",path,timestamp,body].join(\"\\n\")}}];"
+      }
+    },
+    {
+      "id": "sign-delivery",
+      "name": "Sign delivery",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "={{ $json.signingInput }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex",
+        "binaryData": false
+      },
+      "credentials": {
+        "crypto": {
+          "id": "lendloop-outbound",
+          "name": "LendLoop outbound HMAC"
+        }
+      }
+    },
+    {
+      "id": "record-mock-notification",
+      "name": "Record mock notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://host.docker.internal:3211' + $json.path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Request webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate envelope": {
+      "main": [
+        [
+          {
+            "node": "Compute expected HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute expected HMAC": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Prepare mock delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare mock delivery": {
+      "main": [
+        [
+          {
+            "node": "Sign delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign delivery": {
+      "main": [
+        [
+          {
+            "node": "Record mock notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "errorWorkflow": "lendloop-errors"
+  },
+  "pinData": {},
+  "versionId": "lendloop-requests-v1"
+}
