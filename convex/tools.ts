@@ -68,6 +68,7 @@ export const catalog = query({
       page.push({
         ...t,
         ownerName: owner?.displayName ?? "Neighbor",
+        ownerTrustedLender: owner?.trustedLender ?? false,
         availability:
           open.length >= MAX_OPEN_LOANS
             ? "capacity-reached"
@@ -225,6 +226,21 @@ export const all = query({
   args: { paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
     await admin(ctx);
-    return ctx.db.query("tools").order("desc").paginate(boundedPage(args.paginationOpts));
+    const result = await ctx.db
+      .query("tools")
+      .order("desc")
+      .paginate(boundedPage(args.paginationOpts));
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map(async (tool) => {
+          const owner = await ctx.db.get(tool.ownerId);
+          return {
+            ...tool,
+            ownerName: owner?.displayName ?? "Neighbor",
+          };
+        }),
+      ),
+    };
   },
 });

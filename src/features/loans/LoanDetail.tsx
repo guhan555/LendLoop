@@ -43,8 +43,10 @@ export function LoanDetail({
         {loan.startDate} through {loan.endDate}
       </p>
       <p>
-        {loan.ownerName} lends to {loan.borrowerName}
+        Lender: {loan.ownerName}{" "}
+        {loan.ownerTrustedLender && <span className="badge">Trusted Lender</span>}
       </p>
+      <p>Borrower: {loan.borrowerName}</p>
       <ul className="confirmations">
         <li>
           Owner handed over:{" "}

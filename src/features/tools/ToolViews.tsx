@@ -175,6 +175,9 @@ export function Catalog() {
               <p>{t.description}</p>
               <small>
                 {t.ownerName} · {t.condition}
+                {t.ownerTrustedLender && (
+                  <>{" "}<span className="badge">Trusted Lender</span></>
+                )}
               </small>
             </div>
             <div className="listing-action">

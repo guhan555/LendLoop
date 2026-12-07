@@ -117,11 +117,11 @@ This retains n8n data. To reset Convex, stop it, remove `.convex/` and clear the
 
 The public page exposes tool names/categories only. Signed-in users can filter the catalog and use My listings, My requests, Incoming requests, Notifications and loan details.
 
-Users manage their own listings and requests/loans. Admins can hide/restore listings, inspect all requests and associated loans, cancel pending requests with a reason and retry failed notifications. Admins cannot approve or return another owner's loans.
+Users manage their own listings and requests/loans. Admins can hide/restore listings, inspect all requests and associated loans, mark/unmark Trusted Lenders, cancel pending requests with a reason and retry failed notifications. Admins cannot approve or return another owner's loans.
 
 Removal uses deactivation/hiding to preserve history. Calendar reservations, atomic conflict checks, separate handoff confirmations and the two deactivation options are documented in [PRODUCT.md](PRODUCT.md).
 
-**Current limitation:** marking a user as a Trusted Lender is not implemented.
+In Admin → Users, each user appears once. Use **Mark as Trusted Lender** on their profile row to badge them across all their listings; **Remove Trusted Lender badge** revokes it. Any user can lend, so users can be marked before creating a listing. The badge appears in the signed-in catalog and loan details without granting additional permissions.
 
 ## Architecture and workflows
 

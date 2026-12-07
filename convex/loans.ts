@@ -125,11 +125,13 @@ export const detail = query({
       .withIndex("by_loan", (q) => q.eq("loanId", l._id))
       .order("desc")
       .take(30);
+    const owner = await ctx.db.get(l.ownerId);
     return {
       ...l,
       phase: phase(l),
       toolName: (await ctx.db.get(l.toolId))?.name ?? "Tool",
-      ownerName: (await ctx.db.get(l.ownerId))?.displayName ?? "Neighbor",
+      ownerName: owner?.displayName ?? "Neighbor",
+      ownerTrustedLender: owner?.trustedLender ?? false,
       borrowerName: (await ctx.db.get(l.borrowerId))?.displayName ?? "Neighbor",
       events,
       reminders,

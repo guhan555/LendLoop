@@ -14,6 +14,9 @@ export default defineSchema({
     clerkId: v.string(),
     displayName: v.string(),
     role: v.union(v.literal("user"), v.literal("admin")),
+    trustedLender: v.optional(v.boolean()),
+    trustedLenderChangedAt: v.optional(v.number()),
+    trustedLenderChangedBy: v.optional(v.id("users")),
     lastNotificationReadAt: v.optional(v.number()),
     ...fixture,
   })

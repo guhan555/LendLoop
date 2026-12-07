@@ -6,7 +6,9 @@ LendLoop is a single neighborhood board where neighbors list tools and arrange l
 
 ## Roles
 
-Users manage their own listings and requests. An owner approves or declines requests and marks their loans returned. Borrowers cancel their pending requests. Administrators can use the board, hide or restore listings, inspect all requests and associated loans, and cancel pending requests with a reason. Administrators do not approve or return another owner's loans. Authorization must be enforced in Convex functions using verified identities and server-controlled roles. Trusted Lender marking is not implemented.
+Users manage their own listings and requests. An owner approves or declines requests and marks their loans returned. Borrowers cancel their pending requests. Administrators can use the board, hide or restore listings, inspect all requests and associated loans, cancel pending requests with a reason, and mark or unmark a lender as Trusted Lender. Administrators do not approve or return another owner's loans. Authorization must be enforced in Convex functions using verified identities and server-controlled roles.
+
+Trusted Lender is an admin-assigned profile badge, not a role or an automated reputation score. Only administrators can grant or revoke it, from the Users section in Admin. This section lists user profiles once each, independently of their listings; any user can lend and can be marked before creating a listing. The badge applies to all of that lender's listings and appears in the signed-in catalog and loan details. Existing users default to untrusted. The latest change records the acting admin and timestamp; repeated writes of the same value leave that metadata unchanged. Sign-in synchronization and repeated seeding preserve the badge. It grants no additional permissions, and public catalog responses remain limited to tool names and categories.
 
 ## Dates and requests
 
